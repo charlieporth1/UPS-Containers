@@ -1,0 +1,20 @@
+version: '3.8'
+services:
+  ups-mqtt-bridge:
+    build: .
+    container_name: synology-ups-mqtt
+    network_mode: host
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+#      - SYNOLOGY_IP=host.docker.internal      # ⚠️ Change to your Synology NAS IP
+      - SYNOLOGY_IP=127.0.0.1      # ⚠️ Change to your Synology NAS IP
+      - NUT_USER=monuser               # From your upsd.users file
+      - NUT_PASSWORD=secret            # From your upsd.users file
+      - MQTT_HOST=192.168.8.250        # ⚠️ Change to your MQTT Broker IP
+      - MQTT_PORT=1883
+      - MQTT_USER=mqtt       # Leave blank if no auth
+      - MQTT_PASSWORD=mqtt   # Leave blank if no auth
+      - MQTT_TOPIC=homeassistant/nut/apc350
+      - POLL_INTERVAL=120               # Check metrics every 10 seconds

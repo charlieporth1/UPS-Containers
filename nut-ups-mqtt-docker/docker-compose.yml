@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  nut-ups-mqtt:
+    build: .
+    container_name: synology-nut-ups-mqtt
+    restart: always
+    privileged: true
+    user: "root"
+    volumes:
+      - /dev:/dev:rw                            # Maps full host hardware interaction
+      - /run/udev:/run/udev:ro                  # Streams hotplug triggers from Synology
+      - /dev/bus/usb:/dev/bus/usb
+      - ./config:/etc/nut
+    device_cgroup_rules:
+      - 'c 189:* rwm'                           # Whitelists major char 189 (The raw Linux USB Bus)
+    environment:
+      - MQTT_HOST=192.168.8.250      # Change to your MQTT Broker IP
+      - MQTT_PORT=1883              # Change to your MQTT Broker Port
+      - MQTT_USER=mqtt     # Optional: MQTT Username (Leave blank if none)
+      - MQTT_PASSWORD=mqtt # Optional: MQTT Password (Leave blank if none)
+      - MQTT_TOPIC=homeassitant/nut/apc350  # MQTT Base Topic
+      - POLL_INTERVAL=10            # Stats refresh interval in seconds
+    ports:
+      - 3494:3493                   # Keeps standard NUT port active just in case

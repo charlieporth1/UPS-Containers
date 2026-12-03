@@ -1,0 +1,63 @@
+version: '3.8'
+services:
+  ups-mqtt-bridge:
+    build: .
+    container_name: synology-ups-mqtt
+    network_mode: host
+    restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - SYNOLOGY_IP=host.docker.internal      #  ️ Change to your Synology NAS IP
+#      - SYNOLOGY_IP=127.0.0.1      #  ️ Change to your Synology NAS IP
+      - NUT_USER=monuser               # From your upsd.users file
+      - NUT_PASSWORD=secret            # From your upsd.users file
+      - MQTT_HOST=192.168.8.250        #  ️ Change to your MQTT Broker IP
+      - MQTT_PORT=1883
+      - MQTT_USER=mqtt       # Leave blank if no auth
+      - MQTT_PASSWORD=mqtt   # Leave blank if no auth
+      - MQTT_TOPIC=homeassistant/nut/cyberpower/3dprinter
+      - POLL_INTERVAL=120               # Check metrics every 10 seconds
+
+  nut-upsd:
+    image: instantlinux/nut-upsd:latest
+    container_name: nut-upsd
+    restart: always
+    # Privileged or specific device mapping is required for USB communication
+    privileged: true
+    ports:
+      - "3493:3493"
+    environment:
+      - API_PASSWORD=9a4e05bcfd76c83c8d4bfb4911938cd8cd246540026a2bfe585bcb9e5c2e826d
+      - ADMIN_PASSWORD=cec1626447c4cd04a63a55d9ce05b44b0b39a9bcadf222e991904fb2011b0371
+      - UPS_NAME=3DPrinterUPS
+      - UPS_DRIVER=usbhid-ups
+      - UPS_PORT=auto
+      - UPS_DESC=3D Printer UPS
+    # Alternative to privileged mode if you prefer mapping the raw USB path:
+    devices:
+       - /dev/bus/usb:/dev/bus/usb
+    volumes:
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /dev/bus/usb:/dev/bus/usb
+  # 2. Web UI Dashboard
+#  nut-web-ui:
+#    image: bcleonard/nut-web-ui:latest
+#    container_name: nut-web-ui
+#    restart: always
+#    ports:
+#      - "3004:80"  # Access the dashboard at http://localhost:8080
+#    environment:
+#      - NUT_HOSTS=myups@nut-upsd:3493
+# 3. Nutify Notification Service
+#  nut-web-ui:
+#    image: ghcr.io/instantlinux/nut-web-ui:latest
+#    container_name: nut-web-ui
+#    restart: unless-stopped
+#    ports:
+#      - "8080:80"  # Access the dashboard at http://<your-server-ip>:8080
+#    environment:
+#      - NUT_HOSTS=myups@nut-upsd:3493
+#    depends_on:
+#      - nut-upsd

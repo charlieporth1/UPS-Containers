@@ -1,0 +1,34 @@
+version: '3.8'
+services:
+  smartnut:
+    image: ghcr.io/aquette/smartnut/amd64:534583b
+    container_name: smartnut
+    restart: always
+    privileged: true
+    volumes:
+      - /dev:/dev:rw                            # Maps full host hardware interaction
+      - /run/udev:/run/udev:ro                  # Streams hotplug triggers from Synology
+      - /dev/bus/usb:/dev/bus/usb
+      - ./config:/etc/nut
+    device_cgroup_rules:
+      - 'c 189:* rwm'
+    environment:
+      # Attempt 1: Direct Mapping Keys
+      - MQTT_HOST=192.168.12.250
+      - MQTT_PORT=1883
+      - MQTT_USERNAME=mqtt
+      - MQTT_PASSWORD=mqtt
+      # Attempt 2: Supervisor JSON Override (Fallback needed for HA-centric bash entrypoints)
+      - HA_OPTIONS={"mqtt_host":"192.168.12.250","mqtt_port":1883,"mqtt_username":"mqtt","mqtt_password":"mqtt"}
+    # Bypasses the failing smartnut.sh script logic entirely:
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        mkdir -p /var/run/nut
+        chmod 777 /var/run/nut
+        echo -e "[apc-ups]\ndriver = usbhid-ups\nport = auto\ndesc = \"American Power Conversion UPS\"" > /etc/nut/ups.conf
+        echo -e "MQTT_HOST=192.168.12.250\nMQTT_USER=mqtt\nMQTT_PASSWORD=mqtt" > /etc/nut/libnutdrv_mqtt.conf
+        upsdrvctl -u root start
+        dstate-nut2mqtt --host 192.168.12.250 --user mqtt --pass mqtt
+#    entrypoint: ["/bin/bash", "-c", "upsdrvctl start && dstate_nut2mqtt --host 172.17.0.1 --user mqtt --pass mqtt"]

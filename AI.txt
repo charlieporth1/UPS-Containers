@@ -1,0 +1,2 @@
+agy   --dangerously-skip-permissions
+agy --conversation=c4fd195b-4853-423f-9a64-c452b49abf80
